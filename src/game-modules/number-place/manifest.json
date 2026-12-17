@@ -1,0 +1,28 @@
+{
+  "manifestVersion": 1,
+  "id": "number-place",
+  "title": "Number Place",
+  "version": "0.1.0",
+  "platform": "web-native",
+  "runtimeAdapter": "native-canvas",
+  "description": "The 9\u00d79 number-placement logic puzzle (sudoku-style). Fresh puzzles are generated on your device at three difficulty levels, with notes and hints.",
+  "genre": "puzzle",
+  "orientation": "any",
+  "input": {
+    "keyboard": true,
+    "touch": true,
+    "gamepad": false
+  },
+  "offline": {
+    "supported": true,
+    "contentSource": "bundled",
+    "requiredAssets": []
+  },
+  "save": {
+    "supported": true,
+    "schemaVersion": 1
+  },
+  "rightsRecord": "docs/games/GAME_008_NUMBER_PLACE.md",
+  "assets": [],
+  "releaseStatus": "in-development"
+}

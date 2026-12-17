@@ -32,6 +32,29 @@ const CONTROLS: Record<string, [string, string][]> = {
     ['Passing', 'Happens automatically when a side has no legal move'],
     ['New game, undo, opponent, level', 'Buttons and menus above the board'],
   ],
+  'four-in-a-row': [
+    ['Drop a disc', 'Click or tap any cell in a column · arrow keys + Enter/Space'],
+    ['Hint, undo, new game, opponent, level', 'Buttons and menus above the board'],
+  ],
+  'five-in-a-row': [
+    ['Place a stone', 'Click or tap an empty point · arrow keys + Enter/Space'],
+    ['Hint, undo, new game, opponent, level', 'Buttons and menus above the board'],
+  ],
+  mancala: [
+    ['Sow', 'Click or tap one of your pits (bottom row) · arrow keys + Enter/Space'],
+    ['Rules', 'Last seed in your store: move again. Last seed in your own empty pit: capture the seeds opposite'],
+    ['Hint, undo, new game, opponent, level', 'Buttons and menus above the board'],
+  ],
+  'number-place': [
+    ['Choose a cell', 'Click or tap it · arrow keys'],
+    ['Enter a digit', 'Type 1–9 or use the digit buttons; 0, Backspace or Erase clears'],
+    ['Pencil marks', 'Notes button or the N key'],
+    ['Hint, new puzzle, difficulty', 'Buttons above the grid'],
+  ],
+  'slide-puzzle': [
+    ['Slide a tile', 'Click or tap a tile next to the gap · arrow keys + Enter/Space'],
+    ['Shuffle', 'Button above the board'],
+  ],
   'ps1-player': [
     ['D-pad', 'Arrow keys (EmulatorJS default mapping)'],
     ['Face buttons', 'Z / X / A / S (EmulatorJS defaults); a standard gamepad also works'],

@@ -1,0 +1,28 @@
+{
+  "manifestVersion": 1,
+  "id": "slide-puzzle",
+  "title": "Slide Puzzle",
+  "version": "0.1.0",
+  "platform": "web-native",
+  "runtimeAdapter": "native-canvas",
+  "description": "The classic 15-tile sliding puzzle: slide tiles into the gap until they are back in order, in as few moves as you can.",
+  "genre": "puzzle",
+  "orientation": "any",
+  "input": {
+    "keyboard": true,
+    "touch": true,
+    "gamepad": false
+  },
+  "offline": {
+    "supported": true,
+    "contentSource": "bundled",
+    "requiredAssets": []
+  },
+  "save": {
+    "supported": true,
+    "schemaVersion": 1
+  },
+  "rightsRecord": "docs/games/GAME_009_SLIDE_PUZZLE.md",
+  "assets": [],
+  "releaseStatus": "in-development"
+}
