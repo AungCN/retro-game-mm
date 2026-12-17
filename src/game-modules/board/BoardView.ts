@@ -48,6 +48,13 @@ export class BoardView {
         b.type = 'button';
         b.setAttribute('role', 'gridcell');
         b.tabIndex = i === 0 ? 0 : -1;
+        // Track focus however it arrives (Tab, screen reader, script), so typed keys act on the focused cell.
+        b.addEventListener('focus', () => {
+          if (this.focusIndex !== i) {
+            this.focusIndex = i;
+            this.syncTabStops();
+          }
+        });
         b.addEventListener('click', () => {
           this.focusIndex = i;
           this.syncTabStops();
