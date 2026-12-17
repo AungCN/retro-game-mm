@@ -3,6 +3,7 @@ import { Lifecycle } from './lifecycle';
 import { InputService } from '../../platform/input/input';
 import { AudioService } from '../../platform/audio/audio';
 import { createStorageService } from '../../platform/storage/saves';
+import { recordResult } from '../../platform/storage/stats';
 
 export interface HostCallbacks {
   onStatus(status: GameStatus): void;
@@ -39,6 +40,7 @@ export class GameHost {
         reportStatus: () => undefined, // the host drives status itself; modules' reports are advisory
         reportError: (e) => this.fail(e),
       },
+      stats: { record: (gameId, result) => recordResult(gameId, result) },
     };
   }
 

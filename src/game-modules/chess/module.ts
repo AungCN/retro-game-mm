@@ -1,7 +1,7 @@
 import type { GameModuleFactory } from '../../game-runtime/contracts/types';
 import { assertManifest } from '../../domain/games/manifest';
 import manifestJson from './manifest.json';
-import { BoardGameModule } from '../board/BoardGameModule';
+import { BoardGameModule, type Outcome } from '../board/BoardGameModule';
 import type { Cell } from '../board/BoardView';
 import {
   applyMove, inCheck, kingSquare, legalMoves, newGame, result, squareName, toSan,
@@ -48,8 +48,10 @@ export class Chess extends BoardGameModule<ChessState> {
   protected turnIndex(): 0 | 1 {
     return this.state.turn === 'w' ? 0 : 1;
   }
-  protected isOver() {
-    return result(this.state).kind !== 'ongoing';
+  protected outcome(): Outcome {
+    const r = result(this.state);
+    if (r.kind === 'ongoing') return null;
+    return { winner: r.kind === 'checkmate' ? (r.winner === 'w' ? 0 : 1) : null };
   }
 
   protected cells(): Cell[] {

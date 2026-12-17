@@ -1,7 +1,7 @@
 import type { GameModuleFactory } from '../../game-runtime/contracts/types';
 import { assertManifest } from '../../domain/games/manifest';
 import manifestJson from './manifest.json';
-import { BoardGameModule } from '../board/BoardGameModule';
+import { BoardGameModule, type Outcome } from '../board/BoardGameModule';
 import type { Cell } from '../board/BoardView';
 import { applyMove, counts, legalMoves, newGame, result, type ReversiState } from './rules';
 
@@ -33,8 +33,10 @@ export class Reversi extends BoardGameModule<ReversiState> {
   protected turnIndex(): 0 | 1 {
     return this.state.turn === 'black' ? 0 : 1;
   }
-  protected isOver() {
-    return result(this.state).kind !== 'ongoing';
+  protected outcome(): Outcome {
+    const r = result(this.state);
+    if (r.kind === 'ongoing') return null;
+    return { winner: r.kind === 'win' ? (r.winner === 'black' ? 0 : 1) : null };
   }
 
   /** A side with no legal move passes automatically (and the pass is recorded in the move list). */

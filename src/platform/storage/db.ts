@@ -1,7 +1,7 @@
 // Minimal promise wrapper over IndexedDB. All user data stays local (FR-027).
 const DB_NAME = 'retro-arcade';
-const DB_VERSION = 1;
-export const STORES = ['saves', 'blobs', 'discs', 'bios', 'prefs'] as const;
+const DB_VERSION = 2; // v2 adds the "stats" store; upgrades only create missing stores, never touch existing data
+export const STORES = ['saves', 'blobs', 'discs', 'bios', 'prefs', 'stats'] as const;
 export type StoreName = (typeof STORES)[number];
 
 let dbPromise: Promise<IDBDatabase> | null = null;
