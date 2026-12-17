@@ -4,6 +4,15 @@ All notable project changes should be recorded here. This file tracks the projec
 
 ## Unreleased
 
+- Draft v0.2 (branch `draft/v0.2-games-and-features`, DEC-003):
+  - New games: Four in a Row, Five in a Row, Mancala, Number Place, Slide Puzzle, Chess Puzzles.
+  - Chess: opening names, Hint, optional Stockfish Expert level.
+  - Local results and statistics; Install app button.
+  - Shared board supports any size; puzzle base class.
+  - Research report; specs GAME_005–010; component record for Stockfish; game register.
+  - Threat model T23–T27.
+  - Fixed: board focus tracking, engine detection behind SPA fallbacks, service-worker HEAD requests for installed packages, IndexedDB upgrade blocked by an older tab.
+  - Tests: 133 unit and 16 e2e (15 run, 1 conditional).
 - Created the documentation-first project starter kit.
 - Defined the browser-first, offline-capable, modular game-platform concept.
 - Added human approval gates and phase-based AI workflow.

@@ -1,7 +1,7 @@
-# Threat Model — Retro Arcade draft v0.1
+# Threat Model — Retro Arcade draft v0.1 (updated for v0.2)
 
 - Status: Draft for owner review (DEC-003 draft-first mode). Study/research project; not for commercial use.
-- Scope: the browser app on branch `draft/v0.1-first-build` — the shell, Comet Courier, the BYOR PS1 player, the service worker, and the build/fetch scripts.
+- Scope: the browser app on branch `draft/v0.1-first-build` — the shell, Comet Courier, the BYOR PS1 player, the service worker, and the build/fetch scripts. The v0.2 update (branch `draft/v0.2-games-and-features`) adds board/puzzle games, bundled CC0 chess data, the optional Stockfish engine worker, local statistics, and the install button (T23–T27).
 - Method: STRIDE per trust boundary. Every mitigation listed as "verified" has an automated test or a recorded spike measurement. Everything else is design-only.
 
 ## 1. Assets
@@ -14,6 +14,8 @@
 | Persisted file handles | Grant read access to files on the user's disk |
 | App code, emulator core, service-worker caches | Integrity: whatever is cached runs offline indefinitely |
 | User's other browsing (other origins) | Must not be exposed through this app (clickjacking, leaks) |
+| Local results (statistics store) | Low value; integrity only (v0.2) |
+| Optional engine files (`/engines/`) | Third-party code that runs with the app's origin when the Expert level is used (v0.2) |
 
 ## 2. Trust boundaries
 
@@ -63,6 +65,11 @@ flowchart LR
 | T20 | Privacy leaks: telemetry, referrers, disc names in logs (I) | B5 | No analytics; `Referrer-Policy: no-referrer`; diagnostics never include file names, labels, or fingerprints; disc fingerprint is local-only | Design |
 | T21 | Tampered or corrupted board-game saves (e.g. edited IndexedDB, or an imported backup) crash the game or inject markup (T/D) | B1 | Saves are validated structurally per game (`validate*State`) and discarded on failure (new game); board text is set with `textContent`, never HTML; imported backups pass the T8 checks first | **Verified** (unit: tampered states rejected) |
 | T22 | AI worker returns a malformed or illegal move, or a stale one after undo/new game (T) | B2 | Worker validates request shape; every reply carries a request id and stale replies are dropped; the game accepts a reply only if it matches one of its own legal moves | Design + e2e (computer replies) |
+| T23 | Compromised or tampered Stockfish files (supply chain) run as a same-origin worker and read IndexedDB (saves, BIOS) or send data out (T/I/E) | B4, B5 | Optional: never committed, fetched only by `npm run fetch:engines` with the npm tarball sha512 **and** per-file SHA-256 pins (any mismatch aborts). `/engines/` CSP `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'` stops network exfiltration to other origins; no `unsafe-eval`. Loader reviewed (no eval/new Function). **Residual R-G:** same-origin worker can still read the origin's IndexedDB | Integrity pins: script-enforced. CSP: **Verified** (unit + e2e header check) |
+| T24 | Engine output is malformed, oversized, illegal or never arrives (T/D) | B2 | FEN validated before sending; think time clamped 100–5,000 ms; lines over 2,000 chars ignored; strict `bestmove` pattern; the move must be legal in our rules; start-up and per-move timeouts; any failure destroys the engine and falls back to the built-in AI | Design + e2e (Expert reply is legal, no console/CSP errors) |
+| T25 | Poisoned puzzle or opening data (bad FEN/moves, markup in names) crashes the game or injects markup (T) | B4 | Data fetched only at build time by `scripts/build-chess-data.ts` from CC0 sources and committed as reviewable JSON; every puzzle line replayed for legality in the script **and** unit tests; opening values must match `ECO|name` with bounded length; all text rendered via `textContent`/React escaping | **Verified** (unit: all 240 lines legal, opening data shape) |
+| T26 | A host's SPA fallback answers a missing engine URL with the app page (200, text/html), so the Expert level appears and fails (D) | B5 | Engine detection requires `res.ok` **and** a JavaScript content type; worker scripts are also blocked by `nosniff` + MIME checks | **Verified** (e2e: no-engine build shows no Expert level and no errors) |
+| T27 | Tampered local statistics or saved puzzle state (T) | B1 | Stats are numbers rendered by React (escaped) and affect nothing else; puzzle saves must reference a bundled puzzle id with an in-range step, else a new puzzle starts; game id format checked before writing | **Verified** (unit: puzzle-state validation) |
 
 ## 4. Residual risks (accepted for the draft, owner to confirm)
 
@@ -72,6 +79,7 @@ flowchart LR
 - **R-D: Same-origin `postMessage('*')` on the sandbox edge** (T5).
 - **R-E: `Vary` is ignored in cache matching.** Safe for static assets only; the service worker never caches dynamic or user data.
 - **R-F: GPL-2.0 status of the PS1 core** (licence, not security) — see ADR-0001.
+- **R-G: The optional Stockfish worker runs with the app's origin** (T23). Unlike the emulator, it is not in an opaque sandbox, so compromised engine code could read local saves; CSP blocks sending them to another origin. Accepted for the draft because the files are hash-pinned and optional; see gaps.
 
 ## 5. Gaps to close later
 
@@ -81,3 +89,5 @@ flowchart LR
 - Fuzzing the zip reader and playlist/cue parsers beyond the unit cases.
 - Subresource Integrity is not used for same-origin assets. Integrity relies on same-origin delivery plus the service-worker version; consider SRI if a CDN is ever introduced.
 - An independent security review before any public release.
+- Move the optional chess engine into an opaque-origin sandbox (worker started from a sandboxed frame), to close R-G.
+- The engine CSP relies on the worker using its own response's policy (CSP3; verified in Chrome only). Check Safari and Firefox.
