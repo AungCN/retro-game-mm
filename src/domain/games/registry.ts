@@ -8,13 +8,14 @@ import fiveManifest from '../../game-modules/five-in-a-row/manifest.json';
 import mancalaManifest from '../../game-modules/mancala/manifest.json';
 import numberPlaceManifest from '../../game-modules/number-place/manifest.json';
 import slideManifest from '../../game-modules/slide-puzzle/manifest.json';
+import chessPuzzlesManifest from '../../game-modules/chess-puzzles/manifest.json';
 import ps1Manifest from '../../game-modules/ps1-player/manifest.json';
 
 /** Catalogue registry. Bundled manifests only — no remote catalogue or code (SYSTEM_OVERVIEW constraints). */
 export const CATALOGUE: readonly GameManifest[] = Object.freeze(
   [
     cometManifest, chessManifest, checkersManifest, reversiManifest, fourManifest, fiveManifest, mancalaManifest,
-    numberPlaceManifest, slideManifest, ps1Manifest,
+    numberPlaceManifest, slideManifest, chessPuzzlesManifest, ps1Manifest,
   ].map((m) => assertManifest(m)),
 );
 

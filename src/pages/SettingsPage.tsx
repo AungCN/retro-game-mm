@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../app/AppContext';
 import { CATALOGUE } from '../domain/games/registry';
 import { applyImport, exportSaves, planImport, type ImportPlan } from '../platform/storage/backup';
+import { allStats, clearStats, type GameStats } from '../platform/storage/stats';
 
 export function SettingsPage() {
   const { prefs, setPrefs, caps, refreshCaps } = useApp();
@@ -17,8 +18,10 @@ export function SettingsPage() {
       setUsage('Storage usage is not available in this browser.');
     }
   };
+  const [stats, setStats] = useState<GameStats[]>([]);
   useEffect(() => {
     void refreshUsage();
+    allStats().then(setStats, () => setStats([]));
   }, []);
 
   const doExport = async () => {
@@ -62,6 +65,26 @@ export function SettingsPage() {
         })}>Ask the browser to keep my data</button>
       </p>
       <p className="meta">Clearing this site's data in your browser deletes saves, memory cards, imported BIOS files, and copied discs.</p>
+
+      <h2>Statistics</h2>
+      {stats.length === 0 ? <p className="meta">No results recorded yet. Results stay on this device and are never sent anywhere.</p> : (
+        <>
+          <table className="controls">
+            <thead><tr><th scope="col">Game</th><th scope="col">Played</th><th scope="col">Won / solved</th><th scope="col">Best streak</th></tr></thead>
+            <tbody>
+              {stats.map((s) => (
+                <tr key={s.gameId}><th scope="row">{CATALOGUE.find((g) => g.id === s.gameId)?.title ?? s.gameId}</th><td>{s.played}</td><td>{s.wins}</td><td>{s.bestStreak}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="actions">
+            <button onClick={() => {
+              if (!window.confirm('Delete all recorded results on this device?')) return;
+              void clearStats().then(() => setStats([]));
+            }}>Clear statistics</button>
+          </p>
+        </>
+      )}
 
       <h2>Save backups</h2>
       <p>Export memory cards, save states, and game saves to a .zip file, or restore them from one.</p>

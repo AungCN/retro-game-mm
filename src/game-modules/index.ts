@@ -9,6 +9,7 @@ import { fiveInARow } from './five-in-a-row/module';
 import { mancala } from './mancala/module';
 import { numberPlace } from './number-place/module';
 import { slidePuzzle } from './slide-puzzle/module';
+import { chessPuzzles } from './chess-puzzles/module';
 
 export const NATIVE_GAMES: Readonly<Record<string, GameModuleFactory>> = Object.freeze({
   [cometCourier.manifest.id]: cometCourier,
@@ -20,4 +21,5 @@ export const NATIVE_GAMES: Readonly<Record<string, GameModuleFactory>> = Object.
   [mancala.manifest.id]: mancala,
   [numberPlace.manifest.id]: numberPlace,
   [slidePuzzle.manifest.id]: slidePuzzle,
+  [chessPuzzles.manifest.id]: chessPuzzles,
 });

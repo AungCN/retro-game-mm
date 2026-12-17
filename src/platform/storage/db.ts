@@ -12,7 +12,14 @@ export function openDb(): Promise<IDBDatabase> {
     req.onupgradeneeded = () => {
       for (const name of STORES) if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      // A newer tab wants to upgrade the schema: step aside instead of blocking it; the next call reopens.
+      req.result.onversionchange = () => {
+        req.result.close();
+        dbPromise = null;
+      };
+      resolve(req.result);
+    };
     req.onerror = () => {
       dbPromise = null;
       reject(req.error ?? new Error('IndexedDB unavailable'));

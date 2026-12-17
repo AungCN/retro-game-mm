@@ -1,5 +1,5 @@
 // Local-only play statistics (no accounts, no network). Stored in IndexedDB store "stats", keyed by game ID.
-import { idbGet, idbPut, idbValues } from './db';
+import { idbDelete, idbGet, idbKeys, idbPut, idbValues } from './db';
 
 export interface GameStats {
   gameId: string;
@@ -37,3 +37,7 @@ export async function recordResult(gameId: string, result: 'win' | 'loss' | 'dra
 
 export const getStats = (gameId: string) => idbGet<GameStats>('stats', gameId);
 export const allStats = () => idbValues<GameStats>('stats');
+
+export async function clearStats(): Promise<void> {
+  for (const k of await idbKeys('stats')) await idbDelete('stats', k);
+}
