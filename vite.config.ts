@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync 
 import { join, relative, sep } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { defineConfig, type Plugin } from 'vite';
-import { headersFor, staticHostHeadersFile, EMULATOR_PATH_PREFIX } from './config/security-headers.ts';
+import { headersFor, staticHostHeadersFile, EMULATOR_PATH_PREFIX, ENGINE_PATH_PREFIX } from './config/security-headers.ts';
 
 /** SHA-256 (base64) of the inner emulator bootstrap, which the outer frame inlines into a sandboxed srcdoc. */
 const innerScriptHash = () => createHash('sha256').update(readFileSync(new URL('./public/emulator/inner.js', import.meta.url))).digest('base64');
@@ -53,11 +53,14 @@ function arcadePlugin(): Plugin {
         return h.digest('hex').slice(0, 16);
       };
       const excluded = new Set(['/_headers', '/precache-manifest.json', '/sw.js']);
-      const shell = files.filter((u) => !u.startsWith(EMULATOR_PATH_PREFIX) && !excluded.has(u) && !u.endsWith('.map'));
+      const optional = (u: string) => u.startsWith(EMULATOR_PATH_PREFIX) || u.startsWith(ENGINE_PATH_PREFIX);
+      const shell = files.filter((u) => !optional(u) && !excluded.has(u) && !u.endsWith('.map'));
       const emulator = files.filter((u) => u.startsWith(EMULATOR_PATH_PREFIX) && !u.endsWith('precache-manifest.json'));
       const shellVersion = hashOf(shell);
       writeFileSync(join(outDir, 'precache-manifest.json'), JSON.stringify({ version: shellVersion, urls: ['/', ...shell] }, null, 2));
       writeFileSync(join(outDir, 'emulator', 'precache-manifest.json'), JSON.stringify({ version: hashOf(emulator), urls: emulator }, null, 2));
+      const engines = files.filter((u) => u.startsWith(ENGINE_PATH_PREFIX) && !u.endsWith('precache-manifest.json'));
+      if (engines.length) writeFileSync(join(outDir, 'engines', 'precache-manifest.json'), JSON.stringify({ version: hashOf(engines), urls: engines }, null, 2));
       const template = readFileSync(new URL('./config/sw-template.js', import.meta.url), 'utf8');
       writeFileSync(join(outDir, 'sw.js'), template.replace("'__VERSION__'", JSON.stringify(shellVersion)).replace('__SHELL__', JSON.stringify(['/', ...shell])));
     },

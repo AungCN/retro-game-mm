@@ -18,7 +18,9 @@
     "validate:manifests": "node scripts/validate-manifests.mjs",
     "fetch:emulator": "node scripts/fetch-emulator.mjs",
     "fetch:fixtures": "node scripts/fetch-test-fixtures.mjs",
-    "audit:deps": "npm audit --omit=dev && npm audit"
+    "audit:deps": "npm audit --omit=dev && npm audit",
+    "fetch:engines": "node scripts/fetch-engines.mjs",
+    "build:chess-data": "node scripts/build-chess-data.ts"
   },
   "dependencies": {
     "react": "19.3.1",

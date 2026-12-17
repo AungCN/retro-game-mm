@@ -8,7 +8,7 @@
 const VERSION = '__VERSION__';
 const SHELL = __SHELL__;
 const SHELL_CACHE = `shell-${VERSION}`;
-const EMULATOR_PREFIX = 'emulator-';
+const PACKAGE_PREFIXES = ['emulator-', 'engine-']; // optional offline packages installed from the app
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -36,11 +36,11 @@ self.addEventListener('message', (event) => {
   if (event.data === 'skip-waiting') self.skipWaiting();
 });
 
-async function fromEmulatorCache(request) {
+async function fromPackageCache(request) {
   for (const key of await caches.keys()) {
-    if (!key.startsWith(EMULATOR_PREFIX)) continue;
-    const hit = await (await caches.open(key)).match(request, { ignoreSearch: true, ignoreVary: true });
-    if (hit) return hit;
+    if (!PACKAGE_PREFIXES.some((p) => key.startsWith(p))) continue;
+    const hit = await (await caches.open(key)).match(request, { ignoreSearch: true, ignoreVary: true, ignoreMethod: request.method === 'HEAD' });
+    if (hit) return request.method === 'HEAD' ? new Response(null, { status: hit.status, headers: hit.headers }) : hit;
   }
   return null;
 }
@@ -48,11 +48,13 @@ async function fromEmulatorCache(request) {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin || req.headers.has('range')) return;
+  if (url.origin !== self.location.origin || req.headers.has('range')) return;
+  const isPackage = url.pathname.startsWith('/emulator/') || url.pathname.startsWith('/engines/');
+  if (req.method !== 'GET' && !(req.method === 'HEAD' && isPackage)) return;
 
-  if (url.pathname.startsWith('/emulator/')) {
-    // Installed emulator package first (explicit "Make available offline"), then network.
-    event.respondWith((async () => (await fromEmulatorCache(req)) ?? fetch(req))());
+  if (isPackage) {
+    // Installed optional package first (explicit "Make available offline"), then network.
+    event.respondWith((async () => (await fromPackageCache(req)) ?? fetch(req))());
     return;
   }
 

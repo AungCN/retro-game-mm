@@ -54,34 +54,40 @@ export function onConnectivity(l: (online: boolean) => void) {
   };
 }
 
-// ---------- emulator offline package ----------
-const MANIFEST_URL = '/emulator/precache-manifest.json';
-const PREFIX = 'emulator-';
+// ---------- optional offline packages (PS1 emulator, chess engine) ----------
+export interface OfflinePackage {
+  id: 'emulator' | 'engine';
+  manifestUrl: string;
+  pathPrefix: string;
+  cachePrefix: string;
+}
+export const EMULATOR_PACKAGE: OfflinePackage = { id: 'emulator', manifestUrl: '/emulator/precache-manifest.json', pathPrefix: '/emulator/', cachePrefix: 'emulator-' };
+export const ENGINE_PACKAGE: OfflinePackage = { id: 'engine', manifestUrl: '/engines/precache-manifest.json', pathPrefix: '/engines/', cachePrefix: 'engine-' };
 
 interface PackageManifest {
   version: string;
   urls: string[];
 }
 
-async function fetchManifest(): Promise<PackageManifest | null> {
+async function fetchManifest(pkg: OfflinePackage): Promise<PackageManifest | null> {
   try {
-    const res = await fetch(MANIFEST_URL, { cache: 'no-cache' });
+    const res = await fetch(pkg.manifestUrl, { cache: 'no-cache' });
     if (!res.ok) return null;
     const m = (await res.json()) as PackageManifest;
     if (typeof m.version !== 'string' || !/^[0-9a-f]{16}$/.test(m.version) || !Array.isArray(m.urls)) return null;
-    if (!m.urls.every((u) => typeof u === 'string' && u.startsWith('/emulator/') && !u.includes('..'))) return null;
+    if (!m.urls.every((u) => typeof u === 'string' && u.startsWith(pkg.pathPrefix) && !u.includes('..'))) return null;
     return m;
   } catch {
     return null;
   }
 }
 
-export async function emulatorPackageState(): Promise<AvailabilityState> {
+export async function packageState(pkg: OfflinePackage): Promise<AvailabilityState> {
   if (!('caches' in window)) return 'UNSUPPORTED';
-  const names = (await caches.keys()).filter((k) => k.startsWith(PREFIX));
-  const manifest = await fetchManifest();
+  const names = (await caches.keys()).filter((k) => k.startsWith(pkg.cachePrefix));
+  const manifest = await fetchManifest(pkg);
   if (!manifest) return names.length ? 'OFFLINE_READY' : 'NOT_INSTALLED'; // offline with no manifest: trust what is installed
-  const current = `${PREFIX}${manifest.version}`;
+  const current = `${pkg.cachePrefix}${manifest.version}`;
   if (names.includes(current)) {
     const cache = await caches.open(current);
     const missing = (await Promise.all(manifest.urls.map((u) => cache.match(u)))).some((r) => !r);
@@ -90,13 +96,18 @@ export async function emulatorPackageState(): Promise<AvailabilityState> {
   return names.length ? 'UPDATE_AVAILABLE' : 'NOT_INSTALLED';
 }
 
+/** Whether the package's files are published on this server at all (e.g. the optional engine was fetched at build time). */
+export async function packagePublished(pkg: OfflinePackage): Promise<boolean> {
+  return (await fetchManifest(pkg)) !== null || (await packageState(pkg)) === 'OFFLINE_READY';
+}
+
 /** Downloads the whole package into a new cache; removes older versions only after the new one is complete. */
-export async function installEmulatorPackage(onProgress: (done: number, total: number) => void): Promise<void> {
-  const manifest = await fetchManifest();
-  if (!manifest) throw new Error('The emulator package could not be found. Are you online?');
-  const name = `${PREFIX}${manifest.version}`;
+export async function installPackage(pkg: OfflinePackage, onProgress: (done: number, total: number) => void): Promise<void> {
+  const manifest = await fetchManifest(pkg);
+  if (!manifest) throw new Error('This download is not available on this server. Are you online?');
+  const name = `${pkg.cachePrefix}${manifest.version}`;
   const cache = await caches.open(name);
-  const urls = [...manifest.urls, MANIFEST_URL];
+  const urls = [...manifest.urls, pkg.manifestUrl];
   try {
     let done = 0;
     for (const u of urls) {
@@ -109,9 +120,14 @@ export async function installEmulatorPackage(onProgress: (done: number, total: n
     await caches.delete(name); // never leave a partial package that could look installed
     throw err;
   }
-  for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== name) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith(pkg.cachePrefix) && k !== name) await caches.delete(k);
 }
 
-export async function removeEmulatorPackage(): Promise<void> {
-  for (const k of await caches.keys()) if (k.startsWith(PREFIX)) await caches.delete(k);
+export async function removePackage(pkg: OfflinePackage): Promise<void> {
+  for (const k of await caches.keys()) if (k.startsWith(pkg.cachePrefix)) await caches.delete(k);
 }
+
+// Emulator wrappers (existing call sites).
+export const emulatorPackageState = () => packageState(EMULATOR_PACKAGE);
+export const installEmulatorPackage = (onProgress: (done: number, total: number) => void) => installPackage(EMULATOR_PACKAGE, onProgress);
+export const removeEmulatorPackage = () => removePackage(EMULATOR_PACKAGE);

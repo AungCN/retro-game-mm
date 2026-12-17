@@ -3,6 +3,7 @@
 // that support that format (Cloudflare Pages, Netlify). See docs/quality/SECURITY_GUIDELINES.md.
 
 export const EMULATOR_PATH_PREFIX = '/emulator/';
+export const ENGINE_PATH_PREFIX = '/engines/';
 
 /** Headers on every response: cross-origin isolation and general hardening. */
 export const baseHeaders: Record<string, string> = {
@@ -75,7 +76,25 @@ export function emulatorCsp(innerScriptHash: string): string {
   });
 }
 
+/**
+ * Optional engine workers under /engines/ (Stockfish WebAssembly, GPL-3.0). A dedicated worker takes its CSP from its
+ * own script response, so this policy applies inside the engine worker only: WebAssembly compilation is allowed
+ * ('wasm-unsafe-eval'), JavaScript eval is not, and it can only fetch its own .wasm from this origin.
+ */
+export function engineCsp(): string {
+  return csp({
+    'default-src': ["'none'"],
+    'script-src': ["'self'", "'wasm-unsafe-eval'"],
+    'connect-src': ["'self'"],
+    'worker-src': ["'self'"],
+    'base-uri': ["'none'"],
+    'form-action': ["'none'"],
+    'frame-ancestors': ["'none'"],
+  });
+}
+
 export function headersFor(pathname: string, dev: boolean, innerScriptHash: string): Record<string, string> {
+  if (pathname.startsWith(ENGINE_PATH_PREFIX)) return { ...baseHeaders, 'Content-Security-Policy': engineCsp() };
   if (pathname.startsWith(EMULATOR_PATH_PREFIX) && (pathname.endsWith('.html') || pathname.endsWith('/'))) {
     return { ...baseHeaders, 'Permissions-Policy': EMULATOR_PERMISSIONS, 'Content-Security-Policy': emulatorCsp(innerScriptHash) };
   }
@@ -98,6 +117,10 @@ export function staticHostHeadersFile(innerScriptHash: string): string {
     '  ! Content-Security-Policy',
     '  ! Permissions-Policy',
     ...lines({ 'Permissions-Policy': EMULATOR_PERMISSIONS, 'Content-Security-Policy': emulatorCsp(innerScriptHash) }),
+    '',
+    `${ENGINE_PATH_PREFIX}*`,
+    '  ! Content-Security-Policy',
+    ...lines({ 'Content-Security-Policy': engineCsp() }),
     '',
   ].join('\n');
 }
