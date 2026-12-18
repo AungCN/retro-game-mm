@@ -13,6 +13,7 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
     channel: 'chrome',
     headless: true,
+    trace: 'retain-on-failure', // keep evidence for intermittent failures (test-results/, gitignored)
     viewport: { width: 1100, height: 800 },
     launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
   },

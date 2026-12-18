@@ -15,8 +15,8 @@
 | Dev-tool updates | Applied after a 7-day cooldown (§3); newer releases held back |
 | Code review of v0.2 | 2 robustness defects in the engine client and 1 validation gap in the offline-package installer, all fixed with tests (§4) |
 | Secrets | No credentials or keys in tracked files or anywhere in git history (pattern scan) |
-| Developer machine | **Node, Chrome, Safari and macOS have pending security updates** (§5). Owner action |
-| GitHub repository | Secret scanning and push protection are on. **Dependabot alerts are off, `main` is unprotected, and there is no CI** (§6). Owner action |
+| Developer machine | **Node updated to 26.15.1** (agent, at the owner's request, 2026-12-18). Chrome, Safari and macOS updates are left to the owner (§5) |
+| GitHub repository | Secret scanning and push protection are on. **Dependabot alerts turned on and `main` protected** (agent, at the owner's request, 2026-12-18). No CI (§6) |
 
 ## 2. Method
 
@@ -61,24 +61,32 @@ Dev server: it binds to localhost only (during the probe it listened on `[::1]` 
 
 GPL source offer (DEC-005): `NOTICE.txt`, the Chess page and the About page link the exact port commit and upstream tag, and a unit test keeps them in step.
 
-## 5. Developer-machine patches (owner action; not applied by the agent)
+## 5. Developer-machine patches
 
 These do not ship to users, but the dev server, build scripts and tests run on them.
 
 | Component | Installed | Current | Notes |
 |---|---|---|---|
-| Node.js (Homebrew) | 26.6.0 | **26.15.1** LTS (2026-12-17) | Missed security releases 26.12.1 (2026-10-21), 26.13.1 (2026-11-11) and 26.15.0 (2026-12-09), about 40 CVE IDs in total. `brew upgrade node` (the formula is at 26.15.1) |
-| Google Chrome | 159.0.8154.112 | **160.0.8195.45** | Relaunch Chrome to finish its auto-update. Automated tests ran on 159.0.8154.112 |
-| macOS Tahoe | 26.6 | **26.7.4** (recommended; restart) | `softwareupdate` also offers macOS 27.3, a major upgrade, which is optional |
-| Safari | 26.6 | **27.3** | Offered by `softwareupdate`. Safari is a Tier 2 target and has not been tested yet |
+| Node.js (Homebrew) | 26.6.0 → **26.15.1** ✅ | 26.15.1 LTS (2026-12-17) | **Done 2026-12-18** with `brew upgrade node`, together with 19 Homebrew libraries it depends on (including OpenSSL 4.1.1, ca-certificates 2026-12-03, libuv, c-ares, nghttp2) plus abseil, which is new. npm is now 11.21.3 (no advisories). `brew missing` is clean. Before the upgrade, the install had missed security releases 26.12.1, 26.13.1 and 26.15.0 (about 40 CVE IDs) |
+| Google Chrome | 159.0.8154.112 | **160.0.8195.45** | Owner will update (relaunch Chrome). Automated tests ran on 159.0.8154.112 |
+| macOS Tahoe | 26.6 | **26.7.4** (recommended; restart) | Owner will update. `softwareupdate` also offers macOS 27.3, a major upgrade, which is optional |
+| Safari | 26.6 | **27.3** | Owner will update. Safari is a Tier 2 target and has not been tested yet |
 
-## 6. GitHub repository settings (owner action; read-only check)
+After the Node upgrade, everything was re-run on Node 26.15.1:
+- manifests and typecheck pass;
+- unit tests: 140/140;
+- end-to-end, first full run: the Comet Courier test failed once. The error text was lost: the console output was trimmed and the next run overwrote the report;
+- the same test then passed 15 of 15 times alone, and three more full runs each gave 15 passed and 1 skipped.
+
+The failure is recorded as an unexplained one-off. Playwright now keeps a trace for any failing test (`trace: 'retain-on-failure'`), so a recurrence leaves evidence.
+
+## 6. GitHub repository settings
 
 | Setting | State | Recommendation |
 |---|---|---|
 | Secret scanning, push protection | Enabled | Keep |
-| Dependabot alerts / security updates | **Disabled** | Turn on alerts (Settings → Code security). Security-update PRs are optional; they would still follow the cooldown review above |
-| Branch protection on `main` | **None** | Add a rule or ruleset: pull request required, no force-push, no deletion. Today the "never push to `main`" rule is a working agreement only |
+| Dependabot alerts | **Enabled 2026-12-18** (agent, at the owner's request) | Alerts only. Automatic security-update PRs stay off, so updates still pass the cooldown review. Dependabot scans the default branch, which has no lockfile until PR #4 is merged; coverage starts then. 0 open alerts |
+| Branch protection on `main` | **Enabled 2026-12-18** (agent, at the owner's request) | Pull request required with **0 approvals** (a solo owner cannot approve their own PRs), force-push and deletion blocked, and **applies to admins**. The agent's `gh` session uses the owner's admin login, so without that setting the rule would not stop it. PRs #4 and #5 still show as mergeable and clean. To push directly to `main` in an emergency, turn off "Do not allow bypassing the above settings" in Settings → Branches, then turn it back on |
 | CI | None (`.github/` absent) | Optional: a workflow running `typecheck`, unit tests and `npm audit` on pull requests. Not added, because it would start running on GitHub as soon as it is pushed |
 | HSTS | Not set by the app | Set it on the chosen static host (most HTTPS hosts do). It only matters once a production host is picked |
 

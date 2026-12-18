@@ -13,6 +13,11 @@ All notable project changes should be recorded here. This file tracks the projec
   - offline-package URL validation hardened;
   - threat model T28–T29;
   - DEC-005: the Stockfish Expert level stays optional, with pinned upstream source links.
+  - Follow-up, at the owner's request:
+    - Node on the dev machine updated 26.6.0 → 26.15.1;
+    - Dependabot alerts turned on;
+    - `main` protected (PR required, no force-push or deletion, admins included);
+    - Playwright keeps traces of failed tests.
 - Draft v0.2 (branch `draft/v0.2-games-and-features`, DEC-003):
   - New games: Four in a Row, Five in a Row, Mancala, Number Place, Slide Puzzle, Chess Puzzles.
   - Chess: opening names, Hint, optional Stockfish Expert level.

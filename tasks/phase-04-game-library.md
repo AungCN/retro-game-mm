@@ -77,6 +77,11 @@ Make the catalogue extensible and add a small set of additional games without co
     - Offline-package URLs: validation hardened against encoded dot segments.
     - Owner actions listed: update Node, Chrome, macOS and Safari; turn on Dependabot alerts; protect `main`.
   - Evidence: `npm run typecheck` pass; `npx vitest run` 140/140; `npx playwright test` 15 passed, 1 skipped (conditional); `npm audit` 0; `npm audit signatures` all verified.
+  - Follow-up (2026-12-18, owner: "do the things that are related to the security like node"):
+    - Node updated 26.6.0 → 26.15.1 (Homebrew);
+    - Dependabot alerts turned on;
+    - `main` protected.
+    - All checks were re-run on Node 26.15.1. One unexplained Comet Courier e2e failure was not reproduced in 18 further runs; details are in the security review §5.
 - Not done:
   - favourites (FR-013, Could);
   - computer strength tuning against human players;
