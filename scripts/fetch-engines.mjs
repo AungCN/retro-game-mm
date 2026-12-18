@@ -6,7 +6,7 @@
 // The single-threaded build needs no SharedArrayBuffer; it runs in a dedicated Worker under the /engines/ CSP.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -22,12 +22,49 @@ const FILES = {
   'package/Copying.txt': ['COPYING-Stockfish.txt', '0b383d5a63da644f628d99c33976ea6487ed89aaa59f0b3257992deac1171e6b'],
 };
 
+// GPL-3.0 §6(d): clear directions to the Corresponding Source, pinned to exact commits (owner decision DEC-005: link upstream).
+const SOURCE = {
+  port: 'https://github.com/nmrugg/stockfish.js/tree/6ab3d63f7fe06d609b113f1caff2eac039542843', // "Publish 19.0.2"
+  engine: 'https://github.com/official-stockfish/Stockfish/tree/sf_19', // tag sf_19 = edb0d9db6731067ec50ce619ff372b463bc4dd5d
+};
+
 const root = new URL('..', import.meta.url).pathname;
 const dest = join(root, 'public', 'engines', 'stockfish');
 const work = mkdtempSync(join(tmpdir(), 'retro-arcade-engine-'));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
+function writeNotice() {
+  writeFileSync(
+    join(dest, 'NOTICE.txt'),
+    [
+      'Stockfish 19 (lite NNUE, single-threaded WebAssembly build by stockfish.js / Nathan Rugg).',
+      'Licence: GNU GPL-3.0 (COPYING-Stockfish.txt). Study/research build of Retro Arcade; not for commercial use.',
+      '',
+      'Corresponding Source for these files:',
+      `  WASM port, exact commit published as npm ${PKG.name}@${PKG.version}: ${SOURCE.port}`,
+      `  Upstream engine, Stockfish 19 (tag sf_19): ${SOURCE.engine}`,
+      `  npm package: ${PKG.url}`,
+      `  integrity ${PKG.integrity}`,
+      '',
+      'Files are unmodified and pinned by SHA-256 in scripts/fetch-engines.mjs of the Retro Arcade repository.',
+      '',
+    ].join('\n'),
+  );
+  console.log('✓ NOTICE.txt');
+}
+
+const alreadyVerified = Object.values(FILES).every(([name, expected]) => {
+  const f = join(dest, name);
+  return existsSync(f) && sha256(readFileSync(f)) === expected;
+});
+
 try {
+  if (alreadyVerified && !process.argv.includes('--force')) {
+    console.log('Engine files already present and match their pinned SHA-256; skipping download (use --force to refetch).');
+    writeNotice();
+    rmSync(work, { recursive: true, force: true }); // process.exit skips the finally block
+    process.exit(0);
+  }
   console.log(`Downloading ${PKG.name}@${PKG.version} (≈161 MB, verified before use)…`);
   const res = await fetch(PKG.url, { redirect: 'error' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -48,16 +85,7 @@ try {
     copyFileSync(join(work, src), join(dest, name));
     console.log(`✓ ${name}`);
   }
-  writeFileSync(
-    join(dest, 'NOTICE.txt'),
-    [
-      'Stockfish 19 (lite NNUE, single-threaded WebAssembly build by stockfish.js / Nathan Rugg).',
-      'Licence: GNU GPL-3.0 (COPYING-Stockfish.txt). Study/research build of Retro Arcade; not for commercial use.',
-      'Engine source: https://github.com/official-stockfish/Stockfish  ·  WASM build: https://github.com/nmrugg/stockfish.js',
-      `Fetched as npm ${PKG.name}@${PKG.version}, tarball ${PKG.integrity}; files pinned by SHA-256 in scripts/fetch-engines.mjs.`,
-      '',
-    ].join('\n'),
-  );
+  writeNotice();
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

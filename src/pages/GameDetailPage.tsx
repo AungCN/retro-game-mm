@@ -143,6 +143,9 @@ function StatsSection({ game }: { game: GameManifest }) {
   );
 }
 
+// Exact commit published as npm stockfish@19.0.2 (Corresponding Source; DEC-005). Keep in step with scripts/fetch-engines.mjs.
+export const STOCKFISH_SOURCE = 'https://github.com/nmrugg/stockfish.js/tree/6ab3d63f7fe06d609b113f1caff2eac039542843';
+
 /** Optional Stockfish package: present only if the server operator fetched it (npm run fetch:engines). */
 function EngineSection() {
   const { online } = useApp();
@@ -188,7 +191,12 @@ function EngineSection() {
         {progress && <span role="status"> {progress}</span>}
       </p>
       {message && <p className="meta" role="status">{message}</p>}
-      <p className="meta">Engine source and licence: <a href="/engines/stockfish/NOTICE.txt" target="_blank" rel="noopener noreferrer">NOTICE</a> · <a href="/engines/stockfish/COPYING-Stockfish.txt" target="_blank" rel="noopener noreferrer">GPL-3.0 text</a>.</p>
+      <p className="meta">
+        Stockfish is free software under the GPL-3.0:{' '}
+        <a href={STOCKFISH_SOURCE} target="_blank" rel="noopener noreferrer">source code for this build</a> ·{' '}
+        <a href="/engines/stockfish/COPYING-Stockfish.txt" target="_blank" rel="noopener noreferrer">licence</a> ·{' '}
+        <a href="/engines/stockfish/NOTICE.txt" target="_blank" rel="noopener noreferrer">notice</a>.
+      </p>
     </>
   );
 }
