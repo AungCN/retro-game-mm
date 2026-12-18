@@ -288,3 +288,42 @@ export function perft(s: ChessState, depth: number): number {
   for (const m of legalMoves(s)) n += depth === 1 ? 1 : perft(applyMove(s, m, false), depth - 1);
   return n;
 }
+
+/** FEN for a state. `full` adds the half-move clock and move number (needed by UCI engines). */
+export function toFen(s: ChessState, full = true): string {
+  const rows: string[] = [];
+  for (let r = 7; r >= 0; r--) {
+    let row = '';
+    let empty = 0;
+    for (let f = 0; f < 8; f++) {
+      const p = s.board[r * 8 + f];
+      if (!p) empty++;
+      else {
+        if (empty) row += String(empty);
+        empty = 0;
+        row += p.c === 'w' ? p.t : p.t.toLowerCase();
+      }
+    }
+    rows.push(row + (empty ? String(empty) : ''));
+  }
+  const base = `${rows.join('/')} ${s.turn} ${s.castling || '-'} ${s.ep === null ? '-' : squareName(s.ep)}`;
+  return full ? `${base} ${s.halfmove} ${s.fullmove}` : base;
+}
+
+/** Parses a UCI move (e.g. "e2e4", "e7e8q") into a legal move of state s, or null. */
+export function fromUci(s: ChessState, uci: string): Move | null {
+  if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return null;
+  const from = parseSquare(uci.slice(0, 2));
+  const to = parseSquare(uci.slice(2, 4));
+  const promotion = uci[4] ? (uci[4].toUpperCase() as PieceType) : undefined;
+  return legalMoves(s).find((m) => m.from === from && m.to === to && m.promotion === promotion) ?? null;
+}
+
+export const toUci = (m: Move) => squareName(m.from) + squareName(m.to) + (m.promotion ? m.promotion.toLowerCase() : '');
+
+/** Parses a SAN move (check/mate marks and annotations ignored) into a legal move of state s, or null. */
+export function fromSan(s: ChessState, san: string): Move | null {
+  const clean = (x: string) => x.replace(/[+#!?]/g, '').replace(/^0-0-0$/, 'O-O-O').replace(/^0-0$/, 'O-O');
+  const want = clean(san);
+  return legalMoves(s).find((m) => clean(toSan(s, m)) === want) ?? null;
+}

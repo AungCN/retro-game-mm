@@ -1,0 +1,28 @@
+{
+  "manifestVersion": 1,
+  "id": "chess-puzzles",
+  "title": "Chess Puzzles",
+  "version": "0.1.0",
+  "platform": "web-native",
+  "runtimeAdapter": "native-canvas",
+  "description": "Find the winning move in real positions from the Lichess puzzle database (CC0). A puzzle of the day, rating filters, hints, and your solved count.",
+  "genre": "puzzle",
+  "orientation": "any",
+  "input": {
+    "keyboard": true,
+    "touch": true,
+    "gamepad": false
+  },
+  "offline": {
+    "supported": true,
+    "contentSource": "bundled",
+    "requiredAssets": []
+  },
+  "save": {
+    "supported": true,
+    "schemaVersion": 1
+  },
+  "rightsRecord": "docs/games/GAME_010_CHESS_PUZZLES.md",
+  "assets": [],
+  "releaseStatus": "in-development"
+}

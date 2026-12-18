@@ -60,3 +60,4 @@ spike/fixtures/
 
 # Fetched at build time (scripts/fetch-emulator.mjs, scripts/fetch-test-fixtures.mjs)
 public/emulator/ejs/
+public/engines/

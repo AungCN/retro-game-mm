@@ -1,12 +1,14 @@
 import type { GameModuleFactory } from '../../game-runtime/contracts/types';
 import { assertManifest } from '../../domain/games/manifest';
 import manifestJson from './manifest.json';
-import { BoardGameModule } from '../board/BoardGameModule';
+import { BoardGameModule, type Outcome } from '../board/BoardGameModule';
 import type { Cell } from '../board/BoardView';
 import {
-  applyMove, inCheck, kingSquare, legalMoves, newGame, result, squareName, toSan,
+  applyMove, fromUci, inCheck, kingSquare, legalMoves, newGame, result, squareName, toFen, toSan,
   type ChessState, type Move, type Piece, type PieceType,
 } from './rules';
+import { StockfishClient, engineAvailable } from './stockfish';
+import type { GameHostServices } from '../../game-runtime/contracts/types';
 
 export const manifest = assertManifest(manifestJson);
 
@@ -36,10 +38,75 @@ export class Chess extends BoardGameModule<ChessState> {
   private lastMove: Move | null = null;
   private promotion: { from: number; to: number } | null = null;
   private promoPanel: HTMLDivElement | null = null;
+  protected override readonly supportsHint = true;
+  private hintMove: Move | null = null;
+  private engine: StockfishClient | null = null;
+  private engineOk = false;
+  private openings: Record<string, string> | null = null;
+  private opening: string | null = null;
+
+  override async load(container: HTMLElement, services: GameHostServices) {
+    await super.load(container, services);
+    void engineAvailable().then((ok) => {
+      this.engineOk = ok;
+      if (ok) this.refreshLevels();
+    });
+    // Opening names (CC0, lichess-org/chess-openings) load lazily as a separate chunk.
+    void import('./data/openings.json').then((m) => {
+      this.openings = (m.default as { positions: Record<string, string> }).positions;
+      this.updateOpening();
+      this.render();
+    }).catch(() => undefined);
+  }
+
+  protected override levelOptions(): [string, string][] {
+    const base = super.levelOptions();
+    return this.engineOk ? [...base, ['4', 'Expert (Stockfish)']] : base;
+  }
+
+  /** Level 4 uses the optional Stockfish engine; everything else (and any engine failure) uses the built-in search. */
+  protected override async computeMove(level: number): Promise<unknown> {
+    if (level >= 4 && this.engineOk) {
+      try {
+        this.engine ??= new StockfishClient();
+        const uci = await this.engine.bestMove(toFen(this.state), 900);
+        return uci ? fromUci(this.state, uci) : null;
+      } catch {
+        this.engine?.destroy();
+        this.engine = null;
+      }
+    }
+    return this.askWorker(Math.min(3, level));
+  }
+
+  protected override showHint(move: unknown) {
+    const m = move as Move | null;
+    const legal = m && legalMoves(this.state).find((x) => x.from === m.from && x.to === m.to && (x.promotion ?? null) === (m.promotion ?? null));
+    if (!legal) return;
+    this.hintMove = legal;
+    this.selected = null;
+    this.render();
+  }
+
+  private updateOpening() {
+    const name = this.openings?.[toFen(this.state, false)];
+    if (name) this.opening = name;
+    else if (this.moves.length === 0) this.opening = null;
+    this.extraPanel.textContent = this.opening ? `Opening: ${this.opening.replace('|', ' · ')}` : '';
+  }
+
+  override async destroy() {
+    this.engine?.destroy();
+    this.engine = null;
+    await super.destroy();
+  }
 
   protected newState() {
     this.selected = null;
     this.lastMove = null;
+    this.hintMove = null;
+    this.opening = null;
+    if (this.extraPanel) this.extraPanel.textContent = '';
     return newGame();
   }
   protected validateState(v: unknown) {
@@ -48,8 +115,10 @@ export class Chess extends BoardGameModule<ChessState> {
   protected turnIndex(): 0 | 1 {
     return this.state.turn === 'w' ? 0 : 1;
   }
-  protected isOver() {
-    return result(this.state).kind !== 'ongoing';
+  protected outcome(): Outcome {
+    const r = result(this.state);
+    if (r.kind === 'ongoing') return null;
+    return { winner: r.kind === 'checkmate' ? (r.winner === 'w' ? 0 : 1) : null };
   }
 
   protected cells(): Cell[] {
@@ -64,6 +133,7 @@ export class Chess extends BoardGameModule<ChessState> {
       if (targets.includes(sq)) classes.push(p ? 'is-capture' : 'is-target');
       if (this.lastMove && (sq === this.lastMove.from || sq === this.lastMove.to)) classes.push('is-last');
       if (sq === checkSq) classes.push('is-check');
+      if (this.hintMove && (sq === this.hintMove.from || sq === this.hintMove.to)) classes.push('is-hint');
       const desc = p ? `${p.c === 'w' ? 'white' : 'black'} ${NAME[p.t]}` : 'empty';
       const extra = sq === this.selected ? ', selected' : targets.includes(sq) ? ', can move here' : '';
       return { text: p ? GLYPH[p.t] + TEXT_STYLE : '', label: `${squareName(sq)}, ${desc}${extra}`, classes };
@@ -77,6 +147,7 @@ export class Chess extends BoardGameModule<ChessState> {
     if (r.kind === 'stalemate') return 'Stalemate — draw.';
     if (r.kind === 'draw') return `Draw (${r.reason === 'fifty-move' ? 'fifty-move rule' : r.reason === 'repetition' ? 'threefold repetition' : 'insufficient material'}).`;
     if (this.promotion) return 'Choose a piece for promotion.';
+    if (this.hintMove) return `Hint: ${toSan(this.state, this.hintMove)}`;
     const who = this.mode === 'computer' ? (this.state.turn === 'w' ? 'Your move (White)' : 'Computer (Black)') : `${side} to move`;
     return inCheck(this.state) ? `${who} — check!` : who;
   }
@@ -106,8 +177,10 @@ export class Chess extends BoardGameModule<ChessState> {
     const san = toSan(this.state, m);
     const number = this.state.turn === 'w' ? `${this.state.fullmove}. ` : `${this.state.fullmove}… `;
     this.selected = null;
+    this.hintMove = null;
     this.lastMove = m;
     this.commit(applyMove(this.state, m), number + san);
+    this.updateOpening();
   }
 
   private showPromotion() {

@@ -1,7 +1,7 @@
 // Minimal promise wrapper over IndexedDB. All user data stays local (FR-027).
 const DB_NAME = 'retro-arcade';
-const DB_VERSION = 1;
-export const STORES = ['saves', 'blobs', 'discs', 'bios', 'prefs'] as const;
+const DB_VERSION = 2; // v2 adds the "stats" store; upgrades only create missing stores, never touch existing data
+export const STORES = ['saves', 'blobs', 'discs', 'bios', 'prefs', 'stats'] as const;
 export type StoreName = (typeof STORES)[number];
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -12,7 +12,14 @@ export function openDb(): Promise<IDBDatabase> {
     req.onupgradeneeded = () => {
       for (const name of STORES) if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      // A newer tab wants to upgrade the schema: step aside instead of blocking it; the next call reopens.
+      req.result.onversionchange = () => {
+        req.result.close();
+        dbPromise = null;
+      };
+      resolve(req.result);
+    };
     req.onerror = () => {
       dbPromise = null;
       reject(req.error ?? new Error('IndexedDB unavailable'));

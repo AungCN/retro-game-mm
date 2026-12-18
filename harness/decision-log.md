@@ -9,6 +9,7 @@ Record material product, technical, scope, and release decisions. Link to the fu
 | 2026-11-21 | DEC-002 | Scope change SCR-001: PS1 BYOR player in MVP; PS2 experimental post-MVP; no distributed ROMs/BIOS/commercial titles; browser tiers | Project owner | APPROVED | `docs/product/SCOPE_CHANGE_001_BYOR.md` |
 | 2026-11-22 | DEC-003 | Draft-first mode: per-phase plan approval suspended; agent builds a first draft across phases for later owner review; study/research, non-commercial use | Project owner | APPROVED IN CHAT — owner to confirm | `AGENTS.md` (Owner override) |
 | 2026-11-22 | DEC-004 | Emulator iframe CSP relaxation (`script-src 'unsafe-eval' blob:`, `connect-src blob:`), non-threaded PS1 core, EmulatorJS via integrity-verified tarballs | Project owner | APPROVED IN CHAT — owner to confirm | `ADR-0002`, `SECURITY_GUIDELINES.md`, SPIKE-001 |
+| 2026-12-18 | DEC-005 | Chess "Expert (Stockfish)" level stays optional (operator runs `npm run fetch:engines`); the GPL-3.0 source offer links upstream, pinned to the exact commits | Project owner | DECIDED IN CHAT — owner to confirm | `docs/games/COMPONENT_STOCKFISH.md` |
 
 ## Decision entry template
 
@@ -58,4 +59,14 @@ Record material product, technical, scope, and release decisions. Link to the fu
   - Fetch EmulatorJS as integrity-verified npm tarballs, never via `npm install`.
 - Consequences: the shell keeps the strict CSP. The update check and CDN core fallback stay blocked.
 - Owner: Project owner (approved in chat, 2026-11-22; to be confirmed in ADR-0002's owner block)
+
+### DEC-005: Optional Stockfish engine and GPL source offer
+- Date: 2026-12-18
+- Context: draft v0.2 added an Expert chess level backed by Stockfish 19, a GPL-3.0 WebAssembly build fetched from npm with integrity pins. Two questions were left for the owner. Should the engine ship in every build? How should the GPL-3.0 §6 "Corresponding Source" obligation be met when the WASM is served?
+- Options considered: (1) optional engine vs. always fetched at build; (2) link upstream vs. mirror the exact source.
+- Decision (owner, in chat, 2026-12-18: "Keep the Expert level optional and link upstream source"):
+  - The engine stays optional. It is never committed; an operator adds it with `npm run fetch:engines`. Without it, the Expert level and the engine section are hidden.
+  - The source offer links upstream, pinned to exact versions. The links are the WASM port commit published as npm `stockfish@19.0.2` (`nmrugg/stockfish.js@6ab3d63f7fe06d609b113f1caff2eac039542843`) and the upstream tag `sf_19` (`edb0d9db6731067ec50ce619ff372b463bc4dd5d`). They are given in `NOTICE.txt` next to the files, on the Chess page and on the About page. A unit test keeps the three in step.
+- Consequences: GPL-3.0 §6(d) leaves the distributor responsible for the source staying available, even when someone else hosts it. Before any public deployment, check that the linked commits still resolve. If upstream ever removes them, mirror the source. The npm tarball, with its pinned integrity, is a second immutable reference.
+- Owner: Project owner (decision given in chat; to be confirmed here)
 

@@ -8,7 +8,7 @@ async function openGame(page: Page, id: string) {
 
 test('library search and genre filter', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('status').filter({ hasText: '5 games' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '11 games' })).toBeVisible();
   await page.getByRole('button', { name: 'Board' }).click();
   await expect(page.getByRole('link', { name: 'Chess' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Comet Courier' })).toHaveCount(0);

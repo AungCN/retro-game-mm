@@ -9,7 +9,8 @@ import {
   discState, getBios, importBios, linkDisc, listDiscs, pickWithFileSystemAccess, removeBios, removeDisc, requestAccess, reselectSessionFiles,
   type BiosRecord, type DiscRecord,
 } from '../platform/files/userFiles';
-import { emulatorPackageState, installEmulatorPackage, removeEmulatorPackage } from '../platform/offline/offline';
+import { ENGINE_PACKAGE, emulatorPackageState, installEmulatorPackage, installPackage, packagePublished, packageState, removeEmulatorPackage, removePackage } from '../platform/offline/offline';
+import { getStats, type GameStats } from '../platform/storage/stats';
 
 const CONTROLS: Record<string, [string, string][]> = {
   'comet-courier': [
@@ -31,6 +32,33 @@ const CONTROLS: Record<string, [string, string][]> = {
     ['Place a disc', 'Click or tap a highlighted square · arrow keys + Enter/Space'],
     ['Passing', 'Happens automatically when a side has no legal move'],
     ['New game, undo, opponent, level', 'Buttons and menus above the board'],
+  ],
+  'four-in-a-row': [
+    ['Drop a disc', 'Click or tap any cell in a column · arrow keys + Enter/Space'],
+    ['Hint, undo, new game, opponent, level', 'Buttons and menus above the board'],
+  ],
+  'five-in-a-row': [
+    ['Place a stone', 'Click or tap an empty point · arrow keys + Enter/Space'],
+    ['Hint, undo, new game, opponent, level', 'Buttons and menus above the board'],
+  ],
+  mancala: [
+    ['Sow', 'Click or tap one of your pits (bottom row) · arrow keys + Enter/Space'],
+    ['Rules', 'Last seed in your store: move again. Last seed in your own empty pit: capture the seeds opposite'],
+    ['Hint, undo, new game, opponent, level', 'Buttons and menus above the board'],
+  ],
+  'number-place': [
+    ['Choose a cell', 'Click or tap it · arrow keys'],
+    ['Enter a digit', 'Type 1–9 or use the digit buttons; 0, Backspace or Erase clears'],
+    ['Pencil marks', 'Notes button or the N key'],
+    ['Hint, new puzzle, difficulty', 'Buttons above the grid'],
+  ],
+  'chess-puzzles': [
+    ['Move', 'Click or tap a piece, then its destination · arrow keys + Enter/Space'],
+    ['Daily puzzle, next puzzle, rating, hint, solution', 'Buttons above the board'],
+  ],
+  'slide-puzzle': [
+    ['Slide a tile', 'Click or tap a tile next to the gap · arrow keys + Enter/Space'],
+    ['Shuffle', 'Button above the board'],
   ],
   'ps1-player': [
     ['D-pad', 'Arrow keys (EmulatorJS default mapping)'],
@@ -81,6 +109,94 @@ function NativeSection({ game }: { game: GameManifest }) {
       <h2>Offline</h2>
       <p><StateBadge state="OFFLINE_READY" label="Included in the app" /> Once the app has loaded, this game works without a connection.</p>
       <p><a className="button button--primary" href={href(`/play/${game.id}`)}>Play</a></p>
+      <StatsSection game={game} />
+      {game.id === 'chess' && <EngineSection />}
+    </>
+  );
+}
+
+/** Local results, recorded on this device only (games against the computer, and solved puzzles). */
+function StatsSection({ game }: { game: GameManifest }) {
+  const [stats, setStats] = useState<GameStats | undefined | null>(null);
+  useEffect(() => {
+    getStats(game.id).then(setStats, () => setStats(undefined));
+  }, [game.id]);
+  if (stats === null) return null;
+  const puzzle = game.genre === 'puzzle';
+  return (
+    <>
+      <h2>Your results</h2>
+      {!stats ? (
+        <p className="meta">{puzzle ? 'Solve a puzzle to start your record.' : 'Finish a game against the computer to start your record.'} Results stay on this device.</p>
+      ) : (
+        <dl className="stats">
+          <div><dt>{puzzle ? 'Attempts' : 'Played'}</dt><dd>{stats.played}</dd></div>
+          <div><dt>{puzzle ? 'Solved' : 'Wins'}</dt><dd>{stats.wins}</dd></div>
+          {!puzzle && <div><dt>Losses</dt><dd>{stats.losses}</dd></div>}
+          {!puzzle && <div><dt>Draws</dt><dd>{stats.draws}</dd></div>}
+          {puzzle && stats.losses > 0 && <div><dt>Solutions shown</dt><dd>{stats.losses}</dd></div>}
+          <div><dt>Current streak</dt><dd>{stats.streak}</dd></div>
+          <div><dt>Best streak</dt><dd>{stats.bestStreak}</dd></div>
+        </dl>
+      )}
+    </>
+  );
+}
+
+// Exact commit published as npm stockfish@19.0.2 (Corresponding Source; DEC-005). Keep in step with scripts/fetch-engines.mjs.
+export const STOCKFISH_SOURCE = 'https://github.com/nmrugg/stockfish.js/tree/6ab3d63f7fe06d609b113f1caff2eac039542843';
+
+/** Optional Stockfish package: present only if the server operator fetched it (npm run fetch:engines). */
+function EngineSection() {
+  const { online } = useApp();
+  const [published, setPublished] = useState(false);
+  const [state, setState] = useState<AvailabilityState>('NOT_INSTALLED');
+  const [progress, setProgress] = useState('');
+  const [message, setMessage] = useState('');
+  const refresh = useCallback(async () => {
+    setPublished(await packagePublished(ENGINE_PACKAGE));
+    setState(await packageState(ENGINE_PACKAGE));
+  }, []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh, online]);
+  if (!published) return null;
+  const run = async (fn: () => Promise<string>) => {
+    try {
+      setMessage(await fn());
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Something went wrong');
+    } finally {
+      setProgress('');
+      await refresh();
+    }
+  };
+  return (
+    <>
+      <h2>Expert level (Stockfish)</h2>
+      <p>
+        <StateBadge state={state} />{' '}
+        {state === 'OFFLINE_READY'
+          ? 'The Stockfish engine is stored on this device, so the Expert level works offline.'
+          : 'The Expert level uses the Stockfish 19 engine (lite build, GPL-3.0, about 2 MB). It works online now; download it to also use it offline.'}
+      </p>
+      <p className="actions">
+        {state !== 'OFFLINE_READY' && (
+          <button disabled={!online || progress !== ''} onClick={() => void run(async () => {
+            await installPackage(ENGINE_PACKAGE, (d, t) => setProgress(`Downloading ${d}/${t}`));
+            return 'Stockfish is now available offline.';
+          })}>Make Expert level available offline</button>
+        )}
+        {state === 'OFFLINE_READY' && <button onClick={() => void run(async () => { await removePackage(ENGINE_PACKAGE); return 'Engine removed from this device.'; })}>Remove engine</button>}
+        {progress && <span role="status"> {progress}</span>}
+      </p>
+      {message && <p className="meta" role="status">{message}</p>}
+      <p className="meta">
+        Stockfish is free software under the GPL-3.0:{' '}
+        <a href={STOCKFISH_SOURCE} target="_blank" rel="noopener noreferrer">source code for this build</a> ·{' '}
+        <a href="/engines/stockfish/COPYING-Stockfish.txt" target="_blank" rel="noopener noreferrer">licence</a> ·{' '}
+        <a href="/engines/stockfish/NOTICE.txt" target="_blank" rel="noopener noreferrer">notice</a>.
+      </p>
     </>
   );
 }

@@ -7,12 +7,15 @@ import { PlayerPage } from '../pages/PlayerPage';
 import { SettingsPage } from '../pages/SettingsPage';
 import { AboutPage } from '../pages/AboutPage';
 import { applyUpdate, onUpdateAvailable } from '../platform/offline/offline';
+import { onInstallAvailable, promptInstall } from '../platform/offline/install';
 
 function Shell() {
   const route = useRoute();
   const { online } = useApp();
   const [update, setUpdate] = useState(false);
+  const [installable, setInstallable] = useState(false);
   useEffect(() => onUpdateAvailable((w) => setUpdate(w !== null)), []);
+  useEffect(() => onInstallAvailable(setInstallable), []);
   useEffect(() => {
     document.getElementById('main')?.focus({ preventScroll: true });
   }, [route]);
@@ -31,6 +34,7 @@ function Shell() {
             <a href={href('/settings')} aria-current={route.name === 'settings' ? 'page' : undefined}>Settings</a>
             <a href={href('/about')} aria-current={route.name === 'about' ? 'page' : undefined}>About</a>
           </nav>
+          {installable && <button type="button" className="install-button" onClick={() => void promptInstall()}>Install app</button>}
           <span className={online ? 'pill pill--ok' : 'pill pill--warn'} role="status">
             {online ? 'Online' : 'Offline'}
           </span>

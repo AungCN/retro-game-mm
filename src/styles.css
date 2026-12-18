@@ -84,10 +84,11 @@ input[type='search'], select { font: inherit; padding: .4rem; border-radius: 6px
 .board-tools { grid-area: tools; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
 .board-game { grid-area: board; display: flex; flex-direction: column; gap: .5rem; }
 .board-game__status { margin: 0; min-height: 1.5em; font-weight: 600; }
-.board { --size: min(88vw, calc(100dvh - 12rem), 36rem); width: var(--size); height: var(--size); display: grid; grid-template-rows: repeat(8, 1fr); border: 3px solid #4a4290; border-radius: 6px; overflow: hidden; touch-action: manipulation; }
+/* --size is the longer side; --rows/--cols are set by BoardView. Cells stay square. */
+.board { --rows: 8; --cols: 8; --size: min(88vw, calc(100dvh - 12rem), 36rem); --cell: calc(var(--size) / max(var(--rows), var(--cols))); width: calc(var(--cell) * var(--cols)); height: calc(var(--cell) * var(--rows)); display: grid; grid-template-rows: repeat(var(--rows), 1fr); border: 3px solid #4a4290; border-radius: 6px; overflow: hidden; touch-action: manipulation; }
 .board[aria-disabled='true'] { opacity: .65; }
-.board__row { display: grid; grid-template-columns: repeat(8, 1fr); }
-.board__cell { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: calc(var(--size) / 11); line-height: 1; cursor: pointer; position: relative; user-select: none; }
+.board__row { display: grid; grid-template-columns: repeat(var(--cols), 1fr); }
+.board__cell { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cell) * .72); line-height: 1; cursor: pointer; position: relative; user-select: none; }
 .board__cell:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; z-index: 1; }
 .board__cell--light { background: #c3bde6; }
 .board__cell--dark { background: #5b4f9e; }
@@ -100,7 +101,7 @@ input[type='search'], select { font: inherit; padding: .4rem; border-radius: 6px
 .piece--b { color: #120d2b; text-shadow: 0 0 1px #fff; }
 .man--dark { color: #ff6b5a; text-shadow: 0 0 2px #000; }
 .man--light { color: #f4f2ff; text-shadow: 0 0 2px #000; }
-.man--king { font-size: calc(var(--size) / 12); }
+.man--king { font-size: calc(var(--cell) * .66); }
 .reversi-cell { background: #1f6f4a !important; box-shadow: inset 0 0 0 1px #0f3f29; }
 .reversi-cell.is-last { box-shadow: inset 0 0 0 3px var(--warn); }
 .disc--black { color: #0b0820; }
@@ -113,3 +114,48 @@ input[type='search'], select { font: inherit; padding: .4rem; border-radius: 6px
   .board-host { grid-template-columns: 1fr; grid-template-areas: 'tools' 'board' 'side'; }
   .board { --size: min(94vw, calc(100dvh - 14rem)); }
 }
+
+/* ---------- v0.2 games ---------- */
+.card__art--four-in-a-row { background: radial-gradient(circle at 30% 60%, #ff6b5a 0 11%, transparent 12%), radial-gradient(circle at 50% 60%, #ffd34d 0 11%, transparent 12%), radial-gradient(circle at 70% 60%, #ff6b5a 0 11%, transparent 12%), #2b4fa3; }
+.card__art--five-in-a-row { background: radial-gradient(circle at 35% 45%, #0b0820 0 7%, transparent 8%), radial-gradient(circle at 50% 45%, #0b0820 0 7%, transparent 8%), radial-gradient(circle at 65% 45%, #f4f2ff 0 7%, transparent 8%), repeating-linear-gradient(0deg, #6b4a1f 0 1px, transparent 1px 14px), repeating-linear-gradient(90deg, #6b4a1f 0 1px, transparent 1px 14px), #d9b26a; }
+.card__art--mancala { background: radial-gradient(ellipse at 15% 50%, #4a2c12 0 12%, transparent 13%), radial-gradient(circle at 35% 35%, #4a2c12 0 8%, transparent 9%), radial-gradient(circle at 50% 35%, #4a2c12 0 8%, transparent 9%), radial-gradient(circle at 65% 65%, #4a2c12 0 8%, transparent 9%), #a8743a; }
+.card__art--number-place { background: repeating-linear-gradient(0deg, #4a4290 0 2px, transparent 2px 25%), repeating-linear-gradient(90deg, #4a4290 0 2px, transparent 2px 12%), #1d1745; }
+.card__art--slide-puzzle { background: conic-gradient(from 90deg at 75% 66%, #120d2b 0 25%, transparent 0), repeating-linear-gradient(90deg, #c3bde6 0 23%, #120d2b 23% 25%), #c3bde6; }
+.card__art--chess-puzzles { background: radial-gradient(circle at 70% 40%, #ffd34d 0 9%, transparent 10%), repeating-conic-gradient(#2f2a5a 0 25%, #c3bde6 0 50%) 50% / 2.2rem 2.2rem; }
+.board__cell.is-hint { box-shadow: inset 0 0 0 4px #7be08f; }
+.board__cell.is-win { background: #7be08f !important; }
+.board--four .board__cell, .board--five .board__cell { background: #2b4fa3; }
+.board--four .board__cell::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; background: #120d2b; z-index: 0; }
+.board--four .board__cell { color: transparent; }
+.board--four .disc--red::before { background: #ff6b5a; }
+.board--four .disc--yellow::before { background: #ffd34d; }
+.board--five .board__cell { background: #d9b26a; box-shadow: inset 0 0 0 .5px #6b4a1f; font-size: calc(var(--cell) * .9); }
+.board--five .disc--black { color: #0b0820; }
+.board--five .disc--white { color: #f4f2ff; text-shadow: 0 0 1px #000; }
+.board--mancala .board__cell { background: #a8743a; color: #fff8e6; font-size: calc(var(--cell) * .4); font-weight: 700; }
+.board--mancala .mancala-pit { background: radial-gradient(circle, #4a2c12 0 55%, #a8743a 57%); }
+.board--mancala .mancala-store { background: radial-gradient(ellipse, #4a2c12 0 60%, #a8743a 62%); }
+.board--mancala .mancala-gap { cursor: default; }
+.board--numbers { border-width: 3px; }
+.board--numbers .board__cell { background: #f4f2ff !important; color: #2b4fa3; font-size: calc(var(--cell) * .55); box-shadow: inset 0 0 0 .5px #8d86c2; }
+.board--numbers .np-c2 { border-right: 2px solid #120d2b; }
+.board--numbers .np-r2 { border-bottom: 2px solid #120d2b; }
+.board--numbers .is-given { color: #120d2b; font-weight: 700; }
+.board--numbers .is-same { background: #dcd6ff !important; }
+.board--numbers .is-conflict { color: #c0392b; background: #ffe0dc !important; }
+.board--numbers .has-notes { font-size: calc(var(--cell) * .22); color: #5b4f9e; letter-spacing: .05em; word-break: break-all; padding: 2px; }
+.digit-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.digit-pad button { justify-content: center; font-size: 1.2rem; }
+.board--slide .board__cell { background: #c3bde6; color: #120d2b; font-weight: 700; font-size: calc(var(--cell) * .45); box-shadow: inset 0 0 0 3px #120d2b; border-radius: 6px; }
+.board--slide .is-gap { background: #120d2b !important; box-shadow: none; }
+.board--slide .is-movable { background: #e6e1ff; }
+.board--slide .is-home { color: #1f6f4a; }
+.board-extra:empty { display: none; }
+.board-extra { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+
+/* v0.2: results and install button */
+.stats { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+.stats > div { background: var(--panel, #1d1640); border-radius: 8px; padding: .5rem .8rem; min-width: 6.5rem; }
+.stats dt { font-size: .8rem; opacity: .8; }
+.stats dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.install-button { margin-left: auto; }

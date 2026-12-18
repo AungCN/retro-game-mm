@@ -47,7 +47,19 @@ What is in the draft:
 
 - **Library, game details, player, settings, about.** React shell with hash routes; works offline after the first visit.
 - **Comet Courier.** An original Canvas 2D game with keyboard, touch, and gamepad input, pause on focus loss, and a saved best score.
-- **Chess, Checkers, Reversi.** Traditional board games with original rule implementations, a computer opponent at three levels (in a Web Worker), two-player mode, undo, autosave/resume, and accessible keyboard/touch boards. The library has search and genre filters.
+- **Board games.** Chess, Checkers, Reversi, Four in a Row, Five in a Row and Mancala.
+  - Original rule implementations.
+  - A computer opponent at three levels, running in a Web Worker.
+  - Two-player mode, undo, autosave and resume.
+  - Hints in most games.
+  - Accessible keyboard and touch boards.
+  - The library has search and genre filters.
+- **Chess extras.** Opening names from the CC0 Lichess opening list.
+  - An optional "Expert (Stockfish)" level appears after `npm run fetch:engines`, which fetches GPL-3.0 Stockfish 19 lite WASM with integrity pins.
+  - Without the engine, the game uses its built-in levels only.
+- **Puzzles.** Number Place (generated on the device, each with a unique solution), Slide Puzzle, and Chess Puzzles (240 CC0 Lichess puzzles, with a puzzle of the day).
+- **Your results.** Wins, losses and streaks are kept on this device only. They are shown on each game page and in Settings.
+- **Install app.** A header button appears when the browser offers installation.
 - **PS1 Player (bring your own disc).**
   - Link discs (desktop Chromium) or upload them (Safari/Firefox; copied into browser storage by default).
   - Optional BIOS, or the built-in replacement.

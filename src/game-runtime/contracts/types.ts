@@ -81,6 +81,10 @@ export interface GameHostServices {
     reportStatus(status: GameStatus): void;
     reportError(error: GameError): void;
   };
+  /** Local-only play statistics (wins/losses/draws against the computer). */
+  stats?: {
+    record(gameId: GameId, result: 'win' | 'loss' | 'draw'): Promise<void>;
+  };
 }
 
 export interface GameModule {
