@@ -74,7 +74,8 @@ export default defineConfig({
     sourcemap: false,
     assetsInlineLimit: 0, // no data: URLs for scripts/styles; keeps the CSP simple
   },
-  server: { port: 5173, strictPort: true },
+  // Dev server stays on localhost (no `host`); 'extended' also applies the fs allow-list to plugin-loaded modules (Vite ≥ 8.4).
+  server: { port: 5173, strictPort: true, fs: { strict: 'extended' } },
   preview: { port: 4173, strictPort: true },
   test: {
     include: ['tests/unit/**/*.test.ts'],
