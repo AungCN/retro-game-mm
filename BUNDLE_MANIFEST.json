@@ -6,6 +6,7 @@
   "files": [
     ".editorconfig",
     ".gitignore",
+    ".npmrc",
     "AGENTS.md",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
@@ -55,6 +56,7 @@
     "docs/quality/ACCESSIBILITY.md",
     "docs/quality/RELEASE_CHECKLIST.md",
     "docs/quality/SECURITY_GUIDELINES.md",
+    "docs/quality/SECURITY_REVIEW_2026-12-18.md",
     "docs/quality/TEST_STRATEGY.md",
     "docs/quality/THREAT_MODEL.md",
     "docs/research/RESEARCH_2026-12_GAMES_AND_FEATURES.md",
@@ -187,6 +189,7 @@
     "tests/unit/game-and-lifecycle.test.ts",
     "tests/unit/manifests-and-backup.test.ts",
     "tests/unit/protocol-router-security.test.ts",
+    "tests/unit/stockfish-client.test.ts",
     "tests/unit/v02-games.test.ts",
     "tests/unit/zip.test.ts",
     "tsconfig.json",

@@ -86,5 +86,5 @@ Names avoid trademarks: "Four in a Row", not "Connect Four"; "Number Place", not
 ## 6. Owner decisions needed
 
 1. Rights decisions for GAME_005–GAME_010 and the Stockfish component (all PENDING).
-2. GPL source offer for the Stockfish WASM before any public deployment: is linking upstream enough, or should the exact source be mirrored?
-3. Whether to keep the Expert level optional (the current choice) or fetch the engine in every build.
+2. ~~GPL source offer for the Stockfish WASM~~: **decided in chat 2026-12-18 (DEC-005): link upstream**, pinned to the exact commits.
+3. ~~Optional or always-fetched engine~~: **decided in chat 2026-12-18 (DEC-005): keep it optional.**

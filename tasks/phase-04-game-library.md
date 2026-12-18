@@ -62,11 +62,21 @@ Make the catalogue extensible and add a small set of additional games without co
     - the service worker ignored HEAD requests for installed packages, which hid the engine offline;
     - an older open tab could block the IndexedDB upgrade.
   - Threat model: T23–T27 and residual risk R-G (the engine worker is same-origin).
-  - Evidence (2026-12-18, Chrome 158, macOS 26.6, M4):
+  - Evidence (2026-12-18, Chrome 159.0.8154.112, macOS 26.6, M4; an earlier draft of this line said Chrome 158, which was wrong):
     - `npm run typecheck`: pass;
     - `npx vitest run`: 133/133;
     - `npx playwright test`: 15 passed, 1 skipped (the no-engine test is skipped when the engine is fetched; it was also run once with the engine moved away and passed).
   - Not checked: Safari and Firefox; real touch devices; how strong the computer opponents are against people.
+- Update (2026-12-18, owner request "keep the Expert level optional and link upstream source … check the security, CVE, patches and updates"):
+  - DEC-005 recorded as decided in chat. The Stockfish source links are pinned to exact commits in `NOTICE.txt`, the Chess page and the About page, with a test that keeps them in step.
+  - Security review: `docs/quality/SECURITY_REVIEW_2026-12-18.md`.
+    - No known vulnerabilities apply.
+    - Dev tools updated under a 7-day cooldown (Vite 8.4.2, Vitest 5.1.2, Playwright 1.66.0, types).
+    - `.npmrc` disables install scripts.
+    - Engine client: fails fast on worker errors and serializes searches.
+    - Offline-package URLs: validation hardened against encoded dot segments.
+    - Owner actions listed: update Node, Chrome, macOS and Safari; turn on Dependabot alerts; protect `main`.
+  - Evidence: `npm run typecheck` pass; `npx vitest run` 140/140; `npx playwright test` 15 passed, 1 skipped (conditional); `npm audit` 0; `npm audit signatures` all verified.
 - Not done:
   - favourites (FR-013, Could);
   - computer strength tuning against human players;

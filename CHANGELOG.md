@@ -4,6 +4,15 @@ All notable project changes should be recorded here. This file tracks the projec
 
 ## Unreleased
 
+- Security review 2026-12-18 (`docs/quality/SECURITY_REVIEW_2026-12-18.md`):
+  - no applicable CVEs;
+  - dev tools updated with a 7-day cooldown: Vite 8.4.2, Vitest 5.1.2, Playwright 1.66.0, types;
+  - `.npmrc` (install scripts off, exact pins); Node ≥ 26.15.1 required;
+  - Vite dev server `fs.strict: 'extended'`;
+  - engine client: fail-fast and serialized searches;
+  - offline-package URL validation hardened;
+  - threat model T28–T29;
+  - DEC-005: the Stockfish Expert level stays optional, with pinned upstream source links.
 - Draft v0.2 (branch `draft/v0.2-games-and-features`, DEC-003):
   - New games: Four in a Row, Five in a Row, Mancala, Number Place, Slide Puzzle, Chess Puzzles.
   - Chess: opening names, Hint, optional Stockfish Expert level.
