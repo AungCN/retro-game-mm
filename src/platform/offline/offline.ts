@@ -69,13 +69,27 @@ interface PackageManifest {
   urls: string[];
 }
 
+/**
+ * A manifest entry must stay inside the package's folder on this origin after URL normalisation: browsers treat
+ * `%2e%2e` like `..`, so a plain string check is not enough. Query strings and fragments are not allowed either.
+ */
+export function isPackageUrl(pkg: OfflinePackage, u: unknown, origin = location.origin): boolean {
+  if (typeof u !== 'string' || !u.startsWith(pkg.pathPrefix) || u.length > 512 || /[?#\\]|%2e|%2f|%5c/i.test(u)) return false;
+  try {
+    const url = new URL(u, origin);
+    return url.origin === origin && url.pathname === u && url.pathname.startsWith(pkg.pathPrefix);
+  } catch {
+    return false;
+  }
+}
+
 async function fetchManifest(pkg: OfflinePackage): Promise<PackageManifest | null> {
   try {
     const res = await fetch(pkg.manifestUrl, { cache: 'no-cache' });
     if (!res.ok) return null;
     const m = (await res.json()) as PackageManifest;
     if (typeof m.version !== 'string' || !/^[0-9a-f]{16}$/.test(m.version) || !Array.isArray(m.urls)) return null;
-    if (!m.urls.every((u) => typeof u === 'string' && u.startsWith(pkg.pathPrefix) && !u.includes('..'))) return null;
+    if (!m.urls.every((u) => isPackageUrl(pkg, u))) return null;
     return m;
   } catch {
     return null;
